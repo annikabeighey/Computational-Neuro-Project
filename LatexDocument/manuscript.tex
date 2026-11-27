@@ -1,0 +1,296 @@
+\documentclass[12pt]{article}
+\usepackage{amsmath, amssymb, geometry}
+
+% \usepackage{graphicx} % figures
+% \usepackage{float} % figures
+% \makeatletter
+% \def\maxwidth{\ifdim\Gin@nat@width>\linewidth\linewidth\else\Gin@nat@width\fi}
+% \makeatother
+
+\usepackage{hyperref} % references
+
+\usepackage{bm} % vector bolding
+
+% \usepackage{mathtools} % smash / clap 
+
+% \usepackage{xcolor} % colored text
+
+\usepackage{enumitem} % configurable list numbering and spacing
+
+% \usepackage{scalerel} % scaling
+
+\usepackage{listings} % typesetting source code
+\lstset{
+    basicstyle=\ttfamily,
+    columns=fullflexible,
+    breaklines=true % optional: wraps long lines safely
+}
+
+\title{LIF Project}
+\author{
+  Annika Beighey \\
+  Zixu Gong \\
+  Quan Nguyen
+}
+\date{November 2026}
+
+\geometry{paper = letterpaper, margin = 0.5in}
+\renewcommand{\arraystretch}{1.35}
+\allowdisplaybreaks
+
+\begin{document}
+
+\begin{titlepage}
+  \maketitle
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+
+\section{Introduction}
+
+\section{Mathematical Model}
+
+
+\subsection{Extension}
+
+For the extension, we explored how synchronization patterns are affected by Gaussian noise when there is a combination of electrical and inhibitory coupling. To do this, we added Gaussian white noise with an independent Wiener process to the LIF model, which is the following equation in Lewis (2003).
+\begin{equation}
+  \left\{\begin{aligned}
+    \frac{dv_1}{dt}=&-v_1 + I - g_s \sum_{n=-\infty}^{0}s_{12}(t-t_{n,2})\\
+    & + g_c\left[(v_2-v_1) + \beta \sum_{n=-\infty}^0 \delta(t-t_{n,2})\right]\\
+    \frac{dv_2}{dt}=&-v_2 + I - g_s \sum_{n=-\infty}^{0}s_{21}(t-t_{n,1})\\
+    & + g_c\left[(v_1-v_2) + \beta \sum_{n=-\infty}^0 \delta(t-t_{n,1})\right]
+  \end{aligned}\right.
+\end{equation}
+When \(v_i\) reaches \(v_{th} = 1\), the cell fires and \(v_i\) instantly resets back to \(v_{\text{reset}}=0\).
+We will refer to \(\frac{dv_1}{dt}\) as \(F_1(v_1,v_2,t)\) and \(\frac{dv_2}{dt}\) as \(F_2(v_1,v_2,t)\). Including the noise from an independent Weiner
+process:
+\begin{equation}
+  \left\{\begin{aligned}
+    dv_1 & =F_1(v_1,v_2,t)dt + \sigma dW_1dt\\
+    dv_2 & = F_2(v_1,v_2,t)dt + \sigma dW_2dt\\
+  \end{aligned}\right.
+\end{equation}
+where $\sigma$ is a constant, which allows us to scale the noise, and \(dW_i(t) \sim \mathcal{N}(0,dt)\) is the independent Wiener process increments for $i=1,2$. The original firing threshold and reset conditions are retained. 
+
+
+%*insert original firing threshold and reset conditions (Are you sure we should)*
+
+\par\vspace{1\baselineskip}\noindent \textbf{Switching Rate, Transition Probability, State Occupancy Probability}
+
+The following section mathematically derives the switching rate, transition probability, and state occupancy probability (i.e. the fraction of time the network spends in each state).
+%should I include the derivation of this?
+% hmm, I removed it and surely since it is just the normal distribution
+%(I added it earlier), it should be obvious right....
+We start with the iPRC, denoted as $Z(t)$ as used in Lewis (2003).
+\begin{equation}
+    \Delta \phi = Z(t)A\Delta t
+\end{equation}
+We need to create a version of the above equation that works with the addition of noise. We change $A\Delta t \to \sigma dW_i$ to represent a small perturbation being equivalent to a random voltage change:
+\begin{equation}
+    \Delta\phi = Z(\phi_i)\sigma dW_i
+\end{equation}
+This represents the stochastic rate of change of a neuron's phase. Dividing the above equation by $\Delta t$ and taking the limit $\Delta t \to 0$, we obtain the following differential equation describing the evolution of $\phi_i$:
+\begin{align}
+    d\phi_1 &= F_{\phi,1}dt+\sigma Z(\phi_1)dW_1\\
+    d\phi_2 &= F_{\phi,2}dt+\sigma Z(\phi_2)dW_2
+\end{align}
+where $F_{\phi,j} = H(-(\phi_j-\phi_k))$, which is from equation $(7)$ in Lewis (2003). $\phi_i$ denotes the position of neuron i along its firing cycle because the iPRC depends on where a neuron is along its firing cycle. This portion of the above equation includes the intrinsic phase progression and coupling effects. The first term is the deterministic rate of change of a neuron i's phase, while the second term is the stochastic portion. 
+
+\par
+Next, we subtract $(5) - (6)$ to obtain the central equation of our extension:
+\begin{align*}
+    d\phi_1 - d\phi_2 &= F_{\phi,1}dt - F_{\phi,2}dt +\sigma Z(\phi_1)dW_1 - \sigma Z(\phi_2)dW_2
+    \\
+    d(\phi_1 - \phi_2) &= (F_{\phi,1} - F_{\phi,2})dt + \sigma Z(\phi_1)dW_1 - \sigma Z(\phi_2)dW_2
+\end{align*}
+Using the phase difference equation and the definition of $F_{\phi_i}$ from above:
+\begin{align*}
+    d\phi &= (H(-(\phi_1-\phi_2)) - H(-(\phi_2 - \phi_1)))dt + \sigma Z(\phi_1)dW_1 - \sigma Z(\phi_2)dW_2
+    \\
+    d\phi &= (H(-\phi) - H(\phi))dt + \sigma Z(\phi_1)dW_1 - \sigma Z(\phi_2)dW_2
+\end{align*}
+Using equation 8 from Lewis (2003).
+\begin{equation}
+    d\phi = G(\phi)dt + \sigma Z(\phi_1)dW_1 - \sigma Z(\phi_2)dW_2
+\end{equation}
+
+This first order stochastic phase reduction equation combines the deterministic phase dynamics from Lewis (2003) with the independent random fluctuations. It is possible to do a more complete It$\hat{o}$ derivation that produces a noise-induced drift term; however, we will assume that the noise will be weak, so we are neglecting this term. 
+
+Next, we will derive a Fokker-Planck equation to allow us to calculate the switching rate. The result will describe how the probability distribution of the phase difference evolves over time. Starting from a general one-dimensional stochastic differential equation, we know the corresponding Fokker-Planck equation: 
+
+\begin{equation}
+  d\phi = a(\phi)dt + b(\phi)dW
+\end{equation}
+\begin{equation}
+  \frac{\partial{P}}{\partial t} = - \frac{\partial}{\partial{\phi}}[a(\phi)P] + \frac{1}{2}\frac{\partial^2}{\partial \phi^2}[b^2(\phi)P]
+\end{equation}
+
+We know the deterministic drift is $a(\phi) = G(\phi)$, but we need to obtain $b(\phi)$. To do this, we start by squaring both sides of the above $d(\phi)$ equation using It$\hat{o}$ calculus:
+\begin{align*}
+  (d\phi)^2 &= (G\phi)dt + \sigma Z(\phi_1)dW_1 - \sigma Z(\phi_2)dW_2)^2\\
+  &= G^2dt^2 + A^2dW_1^2 + C^2dW_2^2 + 2GAdtdW_1 - 2GCdtdW_2 - 2ACdW_1dW_2
+\end{align*}
+Where $A = \sigma Z(\phi_1)$ and $C = \sigma Z(\phi_2)$.
+
+We apply the following It$\hat{o}$ rules to the above equation:
+\begin{align*}
+  dt^2 &=0\\
+  dt dW_1 &= dt dW_2 = 0\\
+  dW^2_1 &= dt\\
+  dW^2_1 &= dt\\
+  dW_1dW_2 &= 0
+\end{align*}
+This results in
+\begin{equation}
+  (d\phi)^2 = \sigma^2 (Z^2(\phi_1) + Z^2(\phi_2))dt
+\end{equation}
+
+Because the Wiener processes are independent, the noises add instead of cancel each other out. Then, we define the expectation of $E[(d\phi)^2]$:
+
+\begin{equation}
+    E[(d\phi)^2] = \sigma^2 (Z^2(\phi_1) + Z^2(\phi_2))dt
+\end{equation}
+
+Because we want to describe the slower dynamics of phase difference and not track every fluctuations in a neuron's firing cycle (i.e. $Z(\phi_i)$), we will do stochastic averaging to obtain the $b(\phi)$ term. Stochastic averaging averages the effects of the noise over the neurons' firing cycles, allowing us to describe the phase difference using a simpler equation that relays on the slower dynamics. To do this, we must find the cycle average, which averages the squared iPRCs over one complete cycle:
+
+\begin{equation}
+    <Z^2(\theta_1) + Z^2(\theta_2)> = \frac{1}{T}\int_{0}^{T}Z^2(t) + Z^2(t-\phi T)dt
+\end{equation}
+
+where T is the firing period and Z(t) represents the changing position within a firing cycle. Because the average of a periodic function over one period is not depending on where the integral started (i.e. *insert integral 2*), we know:
+
+\begin{equation}
+    <Z^2(\theta_1) + Z^2(\theta_2)> = \frac{2}{T}\int_{0}^{T}Z^2(t)dt
+\end{equation}
+This results in the following: 
+
+\begin{equation}
+    b(\phi)^2 = \sigma^2 <Z^2(\theta_1) + Z^2(\theta_2)>
+\end{equation}
+Now that we know $b(\phi)$, we can find our Fokker-Planck equation: 
+
+\begin{equation}
+  \frac{\partial{P}}{\partial t} = - \frac{\partial}{\partial{\phi}}[G(\phi)P] + \frac{\sigma^2 }{2}\frac{\partial^2P}{\partial \phi^2}<Z^2(\theta_1) + Z^2(\theta_2)>
+\end{equation}
+where $P(\phi,t)$ is the probability density of the phase difference, $G(\phi)$ describes the deterministic coupling, and $b(\phi)$ describes the effective diffusion caused by noise. This is the simplified constant-diffusion version of the Fokker-Planck equation, and it tells the probability of neurons occupying different phase difference changes over time. It assumes that noise is sufficiently small so that neurons can still be described by their phase along its underlying oscillatory trajectory (i.e. weak-noise phase reduction). Additionally, we assume with stochastic averaging that the phase differences changes relatively slowly compared with the individual firing cycles, that the neurons remain close to their underlying limit cycles (which may be more of an impact with high amounts of noise), and that the neurons have sufficiently similar intrinsic dynamics. Furthermore, averaging can hide specific effects in the cycle, which results in the reduced model not describing exactly when during a firing cycle noise has its greatest effect, and the approximation does not explicitly resolve threshold and reset events. %Annika needs to add more about limitations. 
+Neither assumption guarantee the model works with high amounts of noise. However, stochastic averaging does take advantage of the timescale separation.
+
+Now we have the tools to mathematically find the switching rate, transition probability, and state occupancy probability. To determine the switching rate, first we will find the mean first passage time (MFPT), which is the expected amount of time it takes for the phase difference to reach a specified boundary for the first time. For this problem, the boundary is when one synchronous state is left and another is entered. MFPT is particularly useful because it converts a stochastic phase difference equation into a way to estimate switching time rates. To do this, we need to analytically solve the Kolmogorov backward equation for the MFPT, denoted as $T(\phi)$:
+
+\begin{equation}
+  G(\phi)T'(\phi) + \frac{B(\phi)}{2}T''(\phi) = -1
+\end{equation}
+
+With the boundary condition $T(\phi_\text{boundary})=0$, which means that the MFPT has ended once this boundary has been reached
+- An appropriate reflecting boundary condition, so that the MFPT stays within the bounds of the problem
+
+Rearranging the backward equation, 
+
+\begin{equation}
+  T''(\phi) + \frac{2G(\phi)T'(\phi)}{B} = \frac{-2}{B}
+\end{equation}
+where B= *rearrange backward - B* %% not sure if you want me to sub or rearrange for B
+
+We use integrating factor and define the following: 
+\begin{align*}
+  \Psi(\phi) &= \int^\phi \frac{2G(u)}{B}du\\
+  \Psi'(\phi) &= \frac{2G(\phi)}{B}
+\end{align*}
+Rewriting the backward equation,
+\begin{equation*}
+  T''(\phi) + \Psi'(\phi)T'(\phi) = \frac{-2}{B}
+\end{equation*}
+So the integrating factor is, 
+\begin{equation*}
+    \mu (\phi) = e^{\psi (\phi)}
+\end{equation*}
+This results in, 
+\begin{equation*}
+  \frac{d}{d\phi}\left[e^{\Psi(\phi)}T'(\phi)\right] = -\frac{2}{B} e^{\Psi(\phi)}
+\end{equation*}
+We integrate from an arbituary reference point a to $\phi$,
+\begin{equation*}
+  e^{\Psi(\phi)}T'(\phi)-e^{\Psi(a)}T'(a) = -\frac{2}{B}\int_a^\phi e^{\Psi(y)}dy
+\end{equation*}
+Now, let a be a reflecting boundary condition on the starting side of the basin and b is an absorbing boundary representing the target. The reflecting boundary condition is then
+\begin{equation*}
+    T'(a) = 0
+\end{equation*}
+We substitute this into the above equation and divide by $e^{\psi (\phi)}$:
+\begin{equation*}
+  T'(\phi) = -\frac{2}{B}e^{-\Psi(\phi)}\int_a^\phi e^{\Psi(y)}dy
+\end{equation*}
+We use integrating factor again, but this time integrating from the starting phase $\phi$ to the absorbing boundary $b = \phi_{boundary}$. After substituing our expression for $T'$, we get,
+\begin{equation*}
+  T(b) - T(\phi) = \int_{\phi}^{b}T'(z)dz
+\end{equation*}
+\begin{equation}
+  T(\phi) = \frac{2}{B}\int_{\phi}^{b}e^{-\Psi(z)}\left[\int_{a}^{z}e^{-\Psi(y)}dy\right]dz
+\end{equation}
+%%removed this part since it has been shown the whole time
+
+The above equation can be evaluated once we know $G(u)$. To calculate the switching rate, k, we set a to be the reflecting boundary on the opposite side of the basin and $b=\phi_u^{*}$. For example if the system starts at the stable synchronous state, then, 
+\begin{equation*}
+  T_{S\to AS} = \frac{2}{B}\int_{\phi_S^*}^{\phi_U^*}e^{-\Psi(z)}\left[\int_{a}^{z}e^{-\Psi(y)}dy\right]dz
+\end{equation*}
+Then, 
+\begin{equation*}
+  k_{S\to AS} = \frac{1}{T_{S\to AS}}
+\end{equation*}
+
+This can be repeated in the other direction to find $k_{AS->S}$.
+
+The MFPT has crucial assumptions. One assumption is that we assume the phase difference is enough to describe the dynamics relevant to switching, and this is especially important with high noise as the phase difference may not capture all the important dynamics significant to the switching rate. Additionally, we assume the noise is adequately described by Gaussian white noise in the form of an independent Wiener process, but real neuronal fluctuations may have non-Gaussian properties, such as temporal correlations. Furthermore, a switch is defined as crossing the defined boundary; however, this does not necessarily mean the system has completed a switch. For example, noise could push the phase back across the boundary before it reaches the other stable state. Also, we calculate the time to reach the basin boundary, which may not be the time to complete a transition into the other synchronization state. This could result in an overestimation of the actual switching rate. Moreover, in MFPT we assume we can define a clear starting point and absorbing boundary. We also assume that the MFPT can be interpreted as a switching timescale and that this is a constant transition rate. However, this may not be representative of the system, so the distribution of switching times could lead to a model that more closely follows the neuronal dynamics. For example, the probability of switching may depend on how long the neurons have been synchronized.
+
+Lastly, we calculate the transition probability and state occupancy probability. With two switching rates, $k_{S->AS}$ and $k_{AS->S}$, we can treat the system as a two-state Markov process. Let $k_1 = k_{S->AS}$ and $k_2 = k_{AS->A}$. We assume that the probability of switching during a small time interval depends on the current state and not on how long the system has already been in that state:
+
+\begin{align*}
+  P(S\to AS \text{ during }dt)\approx k_1dt\\
+  P(AS \to S "\text{ during } dt) \approx k_2 dt
+\end{align*}
+
+This is referred to as the memoryless assumption, and it allows us to represent the switching process using constant transition rates. The probability of being in each state evolves according to: 
+\begin{equation}
+  \frac{d}{dt} \begin{pmatrix}
+    P_S \\ P_{AS}
+  \end{pmatrix} = \begin{pmatrix}
+    -k_1 & k_2\\
+    k_1 & -k_2
+  \end{pmatrix} \begin{pmatrix}
+    P_S \\ P_{AS}
+  \end{pmatrix}
+\end{equation}
+where $P_{S}(t)$ is the probability of being in the synchronous state and $P_{AS}(t)$ is the probability of being in the antisynchronous state. We set the system equal to 0 to find when the probabilities of being in the synchronous state and antisynchronous state stop changing. Solving, 
+\begin{align*}
+    0=-k_1 P_S + k_2 P_{AS}, 0&=k_1 P_S - k_2 P_{AS}
+    \\
+    -k_1 P_S + k_2 P_{AS} &= k_1 P_S - k_2 P_{AS}
+    \\
+    k_1 P_S &= k_2 P_{AS}
+\end{align*}
+Since $P_S + P_{AS} = 1$:
+\begin{equation*}
+  k_1 P_S = k_2 (1-P_S)
+\end{equation*}
+We get:
+\begin{equation}
+  P_S^* = \frac{k_2}{k_1+k_2}, P_{AS}^* = \frac{k_1}{k_1+k_2}
+\end{equation}
+where $P_S^*$ and $P_{AS}^*$ are the long term state occupancy probability. 
+
+This section mathematically derived the switching rates, transition probability, and state occupancy probability. These metrics will be investigated computationally to  explore how Gaussian noise affects the stability and persistence of synchronous and antisynchronous states.
+
+\section{Computational Model}
+
+\section{Results}
+
+\section{Discussion}
+
+\section{Contributions}
+
+\section{References}
+
+\end{document}
