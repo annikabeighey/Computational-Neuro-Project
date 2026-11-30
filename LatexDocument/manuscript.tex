@@ -52,6 +52,162 @@
 
 \section{Mathematical Model}
 
+\subsection{Replication}
+For the replication of the study, we will re-derive the equations for a neuron that is coupled through either electrical or inhibitory chemical synapses. These neurons are assumed to be 
+weakly coupled hence, an infintisimal phase response curve(iPRC) will be used to model the phase changes. 
+
+\subsubsection{LIF Model}
+Capacitance is a calculation of coulumb's per volt. Multiplying capacitance by the change in voltage with respect to time, we get current which can be equated to the current flowing through the neuron's membrane using Ohm's law as well as the inputted current:
+\begin{equation}
+  c_{m} = \frac{dV_{j}}{dt}=-g_{m}(V_{j}-V_{r})+I_{\text{app}},\;j=1,2
+\end{equation}
+where $t$ is time, $V_{j}$ is the membrane voltage, $c_{m}$ is the membrane capacitance, $g_{m}$ is the membrane conductance, $V_{r}$ is the reversal potential of the membrane (the voltage where there is no net flow in current), and $I_{\text{app}}$ is a constant current applied to the cells.
+
+Starting with an initial $V_{j} = V_{\text{reset}}$ and solving the differential equation yields
+\begin{equation*}
+  V_{j}(t) = V_{\text{reset}} + \frac{I_{\text{app}}+g_{m}(V_{r}-V_{\text{reset}})}{g_{m}}\left(1-e^{ -t g_{m}/c_{m} }\right)
+\end{equation*}
+For this model, when a neuron reaches some voltage threshold $V_{th}$, the neuron will fire and instantly reset back to $V_{reset}$. Hence, we can calculate the firing rate as the inverse of the period for an input current that causes cell firing. When $I_{app}>g_{m}(V_{th}-V_{r})$ the cell has an exponential increase in voltage until it reaches threshold. Calculating the firing rate:
+\begin{equation*}
+  f = \left[ \frac{c_{m}}{g_{m}} \ln \left( \frac{I_{app}-g_{m}(V_{reset}-V_{r})}{I_{app}-g_{m}(V_{th}-V_{r})} \right) \right]^{-1}
+\end{equation*}
+We will also assume that firing rate is low enough so that refractory periods will not be needed.
+
+To model inhibitory neurons, we will calculate the current from a chemical transmission and add it to the differential equation for current. Generally, synaptic coupling can be modeled through the use of alpha functions for each injection. For a singular fire we have
+\begin{equation*}
+  I_{syn,jk}(t) = -q_{s}S_{jk}(t) = -q_{s}\alpha^2t e^{ -\alpha t },\; t\geq 0, j=1,2, j\neq k
+\end{equation*}
+where $q_{s}$ is the synaptical strength in units of charge and $S_{jk}$ is a shape function which in this case is the alpha function where $\alpha$ is the reciprocal of the synaptic time constant. The shape function is also normalized so that the total amount of charge injected equals $-q_{s}$. Suppose that a neuron has a constant firing period of T, then the effects of multiple inhibitory synaptical transmission at $t$ equals:
+\begin{align}
+  I_{syn,jk}(t) &= -\sum_{n=-\infty}^0 q_{s}S_{jk}(t-nT) \notag\\
+  & = -\sum_{n=-\infty}^0 q_{s}\alpha^2(t-nT) e^{ -\alpha (t-nT) }\notag\\
+  & = -q_{s} \frac{\alpha^2}{(1-e^{ -\alpha T })^2}e^{ -\alpha(t-nT) } \times [(t-nT)(1-e^{ -\alpha T })+T e^{ -\alpha T }]\notag\\
+  &= -q_{s}S_{T}(t-nT)
+\end{align}
+for $t\in [nT,(n+1)T], n = (-\infty,0]$.
+
+Electrical coupling is modeled through the use of Ohms law and the suprathreshold portion of a spike. When a neuron is connected through a gap junction, the current that flows from neuron k to neuron j equals $g_{c}(V_{k}-V_{j})$ where $g_{c}$ is the gap junction conductance and $V$. The suprathreshold effects is modeled through a delta injection of current $\beta\delta(t)$ where $\beta$ is the scaling factor that determines the total current input from each pulse. Since coupling is weak, we can assume that the characteristic shape of a spike isn't affected by coupling. Additionally, $V_{spike}(t)\gg V_{th}\geq V_{j}(t)$, hence if neuron k is firing and neuron j is subthreshold, we can estimate the current from the spike to be:
+\begin{equation*}
+  I_{spike}(t) = g_{c}[V_{spike}(t) - V_{j}(t)] \approx g_{c}[V_{spike}(t)]
+\end{equation*}
+The total amount of current injected equals
+\begin{equation*}
+  I_{tot} =  \int_{0}^wg_{c}[V_{spike}(t)]dt  =g_{c}\beta
+\end{equation*}
+where w is the width of the spike. If the spike is narrow enough, we can just approximate the current injected as a delta function and assume all current is injected at once yielding
+\begin{equation}
+  I_{gap,jk}(t) = g_{c}[v_{k}-v_{j}] + g_{c}\beta\delta(t)
+\end{equation}
+
+Removing the dimensions of the equation and normalizing it so $V_{reset} = 0$ and $V_{th} = 1$, we set $v = \frac{V-V_{reset}}{V_{th}-V_{reset}}$. We rescale time with the time constant $\tau = \frac{c_{m}}{g_{m}}$ resulting in $t = \frac{t}{\tau}$. Removing terms and reducing dimensions: $\bar{\alpha} = \alpha \tau$, $\bar{g_{s}} = \frac{q_{s}}{c_{m}(V_{th}-V_{reset})}$, $\bar{g_{c}}=\frac{g_{c}}{g_{m}}$, $\bar{\beta} = \frac{\beta}{V_{th}-V_{reset}}$, and $\bar{I} = \frac{I_{app}+g_{m}(V_{r}-V_{reset})}{g_{m}(V_{th}-V_{reset})}$. Combining the above simplification and equations (2) and (3) yields:
+\begin{equation}
+  \left\{\begin{aligned}
+    \frac{dv_1}{dt}=&-v_1 + I - g_s \sum_{n=-\infty}^{0}s_{12}(t-t_{n,2})\\
+    & + g_c\left[(v_2-v_1) + \beta \sum_{n=-\infty}^0 \delta(t-t_{n,2})\right]\\
+    \frac{dv_2}{dt}=&-v_2 + I - g_s \sum_{n=-\infty}^{0}s_{21}(t-t_{n,1})\\
+    & + g_c\left[(v_1-v_2) + \beta \sum_{n=-\infty}^0 \delta(t-t_{n,1})\right]
+  \end{aligned}\right.
+\end{equation}
+where $t_{n,j}$ is past firing time of neuron j, and $s_{jk}$ is a dimensionless alpha function from equation (2). Additionally, the period calculation can be simplified to $T = \ln\left( 1 + \frac{1}{\bar{I}-1} \right)=\ln \frac{\bar{I}}{\bar{I}-1}$
+
+%%double check the above equation
+\subsubsection{Weak Coupling and the iPRC}
+In a scenario where weak coupling occur, we can use the iPRC to calculate phase changes overtime as a result of small perturbations. To convert the voltage of a neuron to a phase, we must first assume that the behavior of an uncoupled neuron follows a strongly attracting limit cycle $\gamma(t)$. If the period of a neuron equals $T$, then the period of the limit cycle also equals $T$ and we can define the phase of a limit cycle as $\theta=\frac{t}{T}\mod{1}, 0\leq \theta\leq 1$. Hence, the phase of cell j is defined as $\left( \frac{t}{T}+\phi_{j} \right)\mod{1}$. Note that $\phi_{j}$ can evolve over time as a result of perturbations adding up. If we consider a sufficiently short square pulse, then phase change can be calculated as:
+\begin{equation}
+  \Delta \phi \approx Z(\tilde{t})A\Delta \tilde{t},\; 0\leq \tilde{t}<T
+\end{equation}
+where Z is the phase response equation, $\tilde{t}$ is the time of input start, $\Delta \tilde{t}$ is the duration of the impulse, and A is the magnitude of the impulse.
+
+Since coupling is small, perturbations of a trajectory along a strongly attracting limit cycle will not deviate from the cycle, but could advance or delay the phase of the current cycle so we can define the voltage of a cell to be:
+\begin{equation*}
+  v_{i}(t) \approx \gamma(t+\phi_{i}T)
+\end{equation*}
+Substituting the new voltage term into (4), we can then find the amplitude of current at time $\tilde{t}$
+\begin{align}
+  P(v_{i},v_{j})=&-\gamma(t+\phi_{i}T) + I - g_s \underbrace{ \sum_{n=-\infty}^{0}s_{ij}(t-t_{n,j}) }_{ s_{T}(t+\phi_{j} T) }\\
+  &+ g_c\left[(\gamma(t+\phi_{j}T)-\gamma(t+\phi_{i}T)) + \beta \delta(t + \phi_{j}T)\right]\notag
+\end{align}
+Substituting in the above equation as the current amplitude into equation 5 yields
+\begin{equation*}
+  \Delta \phi_{i} = Z(\tilde{t} + \phi_{i}T)P(\tilde{t}+\phi_{i}T,\tilde{t}+\phi_{j}T)\Delta \tilde{t}
+\end{equation*}
+Note we include $\phi_{i}T$ inside the function Z as Z is calculated with a lack of coupling and defines $\phi_{i}=0$ as a result.
+
+Dividing the above equation by $\Delta \tilde{t}$ and taking the limit $\Delta \tilde{t} \to 0$ yields the differential equation
+
+\begin{equation*}
+  \frac{d\phi_{i}}{d \tilde{t}} = Z(\tilde{t} + \phi_{i}T)P(\tilde{t}+\phi_{i}T,\tilde{t}+\phi_{j}T)
+\end{equation*}
+Since the changes in phase occurs slowly, we can approximate the rate of phase change by making the phases constant and taking the average phase change within a period. Utilizing a change in variable $t = \tilde{t}+\phi_{i}T$ and noting periodicity:
+\begin{align}
+  \frac{d\phi_{i}}{d \tilde{t}} &= \frac{1}{T}\int_{0}^TZ(\tilde{t} + \phi_{i}T)P(\tilde{t}+\phi_{i}T,\tilde{t}+\phi_{j}T)d \tilde{t}\notag\\
+  &= \frac{1}{T}\int_{0}^TZ(t)P(t,t-(\phi_{i}-\phi_{j})T) dt\notag\\
+  &= H(-(\phi_{i}-\phi_{j}))
+\end{align}
+To calculate the change in phase difference:
+\begin{equation}
+  \frac{d\phi}{dt} = H(-\phi) - H(\phi) = G(\phi)
+\end{equation}
+Steady state occurs when there is no longer a change in phase and hence $G(\phi^*) = 0$. $G'(\phi^*)<0$ is stable and $G'(\phi^*)>0$ is unstable as phase difference increases when $G(\phi)>0$ and decreases when $G(\phi)<0$.
+
+%ATTEMPT TO PROVE LATER USING CLASS MATH
+
+\subsubsection{Phase Response Curve}
+With the integrate firing model we have ${}\frac{dv}{dt} = f(v)+\bar{I}{}$ which could be used to model the leaky integrate firing model through a linear integrate firing model. We will suppose that I is some constant, and once voltage hits ${}V_{th}{}$ it resets to ${}V_{r}{}$. Rearranging the equation and solving the differential equation leads to:
+\begin{align*}
+\frac{dv}{f(v)+I} &= dt \\
+  \int_{v_{r}}^{v_{th}}\frac{dv}{f(v)+I} & = T \\
+  \frac 1{T}\int_{v_{r}}^{v_{th}}\frac{dv}{f(v)+I} &= 1
+\end{align*}
+Instead of integrating to threshold, we can integrate with respect to time to convert voltage to phase:
+\begin{equation*}
+  \frac{t}{T} = \phi(t) = \frac{1}{T}\int_{v_{r}}^{v(t)} \frac{dv}{f(v)+I}:=\Psi(v(t))
+\end{equation*}
+Taking the derivative we get
+\begin{equation*}
+    \frac{d\phi}{dt} = \frac{d}{dt} \Psi(v(t)) = \frac{1}{T[f(v(t))+I]} \frac{dv}{dt}
+\end{equation*}
+However, now by perturbing it so that ${}I \mapsto I+I_{s}(t){}$ in the original expression
+
+\begin{align*}
+\frac{d\phi}{dt} = \frac{d}{dt} \Psi(v(t)) &= \frac{f(v(t))+I+I_{s}(t)}{T[f(v(t))+I]}  \\
+  &= \frac{1}{T} + I_{s}(t)\underbrace{ \frac{1}{T[f(v(t))+I]} }_{ R(\phi) }
+\end{align*}
+Where we have the PRC
+\begin{equation*}
+    R(\phi) = \frac{1}{T[I+f \circ \Psi^{-1}(\phi)]}, R(\phi) = R(\phi+T)
+\end{equation*}
+Suppose now we have ${}v' = -v +I{}$ with a rest of 0 and threshold of 1 then
+\begin{equation*}
+  \Psi(v) = \frac{1}{T}\int_{0}^v \frac{dv}{-v+I} = \frac{1}{T}\ln\left( \frac{I}{I-v} \right) = \phi
+\end{equation*}
+\begin{equation*}
+  v(t) = I(1-e^{ -T \phi })
+\end{equation*}
+\begin{equation*}
+  R(\phi) = \frac{1}{T I-T I(1-e^{ -T \phi })} =\frac{e^{ T \phi }}{T I} = \frac{e^{ t }}{TI}
+\end{equation*}
+Hence pertubing later leads to a stronger phase advance, but it will always be a phase advance. Restricting the equation within a single period yields:
+
+\begin{equation}
+  Z(t)=\begin{cases}
+  \frac{e^t}{IT}, & 0<t<T\\
+  0, & t=0,T
+  \end{cases}
+\end{equation}
+
+
+\subsubsection{Calculating \(G\) for synaptic and electrical coupling}
+Since the coupling from gap junctions and synapses are additive, we can take the integral to solve for G separately for ease of readability. Solving G for inhibitory synapses
+\begin{align}
+  \int_{0}^TZ(t)s_{T}(t-\phi T)dt =& \int_{0}^T \frac{e^t}{IT} \left[ -q_{s} \frac{\alpha^2}{(1-e^{ -\alpha T })^2}e^{ -\alpha(t-\phi T) }[(t-\phi T)(1-e^{ -\alpha T })+T e^{ -\alpha T }] \right]dt\\
+  =& -\frac{q_{s}\alpha^2}{IT(1-e^{ -\alpha T })^2}\int_{0}^T \left[ e^{ -t\alpha(t-\phi T) }[(t-\phi T)(1-e^{ -\alpha T })+T e^{ -\alpha T }] \right]dt\\
+  =&-\frac{q_{s}\alpha^2}{IT(1-e^{ -\alpha T })^2}\int_{0}^T \left[ e^{ -t\alpha(t-\phi T) }[(t-\phi T)(1-e^{ -\alpha T })+T e^{ -\alpha T }] \right]dt\\
+\end{align}
+% DERIVE FULLY LATER
+
+\subsubsection{Analysis of G}
+Starting with mutual inhibition, we can see symmetry
 
 \subsection{Extension}
 
